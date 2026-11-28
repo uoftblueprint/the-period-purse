@@ -1,3 +1,8 @@
+// TEMPORARY: swap for the real flag from the setup context later.
+// false = show the intro, true = show the main tabs.
+const setupDone: boolean = false;
+
+
 import '@/global.css';
 
 import { DefaultTheme, ThemeProvider, Stack } from 'expo-router';
@@ -42,12 +47,19 @@ export default function RootLayout() {
   if (fontError) throw fontError;
   if (!fontsLoaded) return null;
 
+// TEMPORARY: DELETE AFTER TESTING ALL WELCOME/ONBOARDING
+  
   return (
     <ThemeProvider value={navigationTheme}>
       <PaperProvider theme={theme}>
         <AnimatedSplashOverlay />
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Protected guard={!setupDone}>
+            <Stack.Screen name="(onboarding)" />
+          </Stack.Protected>
+          <Stack.Protected guard={setupDone}>
+            <Stack.Screen name="(tabs)" />
+          </Stack.Protected>
           <Stack.Screen
             name="terms-and-conditions"
             options={{ headerShown: true, title: 'Terms and Conditions' }}
@@ -61,3 +73,25 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
+  
+// TEMPORARILY COMMENTED OUT TO TEST WELCOME PAGE
+
+//   return (
+//     <ThemeProvider value={navigationTheme}>
+//       <PaperProvider theme={theme}>
+//         <AnimatedSplashOverlay />
+//         <Stack screenOptions={{ headerShown: false }}>
+//           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+//           <Stack.Screen
+//             name="terms-and-conditions"
+//             options={{ headerShown: true, title: 'Terms and Conditions' }}
+//           />
+//           <Stack.Screen
+//             name="privacy-policy"
+//             options={{ headerShown: true, title: 'Privacy Policy' }}
+//           />
+//         </Stack>
+//       </PaperProvider>
+//     </ThemeProvider>
+//   );
+// }
