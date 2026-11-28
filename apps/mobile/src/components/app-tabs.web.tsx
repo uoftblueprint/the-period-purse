@@ -24,12 +24,12 @@ export default function AppTabs() {
           <TabTrigger name="calendar" href="/calendar" asChild>
             <TabButton>Calendar</TabButton>
           </TabTrigger>
-          <TabTrigger name="learn" href="/learn" asChild>
-            <TabButton>Learn</TabButton>
-          </TabTrigger>
-          {/* TODO: Remove this temporary Cycle tab once cycle tracking is integrated into the final navigation. */}
+          {/* Temporary Cycle tab entry; remove this when Cycle navigation is finalized. */}
           <TabTrigger name="cycle" href="/cycle" asChild>
             <TabButton>Cycle</TabButton>
+          </TabTrigger>
+          <TabTrigger name="learn" href="/learn" asChild>
+            <TabButton>Learn</TabButton>
           </TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild>
             <TabButton>Settings</TabButton>

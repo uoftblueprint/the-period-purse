@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Appbar, Surface, Text, useTheme } from 'react-native-paper';
 
-import { FILTER_COLOURS } from '@/services/utils/constants';
+import { FILTER_COLOURS } from '@/constants/filter-colours';
 import { theme as appTheme } from '@/constants/theme';
 
 const LEGEND_SECTIONS = [

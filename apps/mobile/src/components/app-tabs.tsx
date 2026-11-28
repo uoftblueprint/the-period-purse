@@ -6,7 +6,7 @@ import { theme } from '@/constants/theme';
 export default function AppTabs() {
   const colors = theme.colors;
   // TODO: Remove this demo-only tab hiding when the final app navigation replaces
-  // CalendarLogScreen's compact Home / Explore / Log UI row.
+  // CalendarLogScreen's compact Learn / Settings / Products / Log UI row.
   const isLoggingDemo = usePathname() === '/logging-demo';
 
   return (
@@ -30,21 +30,24 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="info.circle" md="info" />
       </NativeTabs.Trigger>
 
-      {/* TODO: Remove this temporary Cycle tab once cycle tracking is integrated into the final navigation. */}
-      <NativeTabs.Trigger name="cycle">
-        <NativeTabs.Trigger.Label>Cycle</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
-      </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
       </NativeTabs.Trigger>
 
-      {/* TODO: Remove this demo entry when logging is reachable from the real calendar route. */}
-      <NativeTabs.Trigger name="logging-demo">
-        <NativeTabs.Trigger.Label>Log UI</NativeTabs.Trigger.Label>
+      {/* Temporary Cycle tab entry; remove this when Cycle navigation is finalized. */}
+      <NativeTabs.Trigger name="cycle">
+        <NativeTabs.Trigger.Label>Cycle</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+      </NativeTabs.Trigger>
+
+      {/* Temporarly added this to view the grid. Aim to integrate with Jadyn's learn page */}
+      <NativeTabs.Trigger name="product-grid">
+        <NativeTabs.Trigger.Label>Products</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/tabIcons/explore.png')}
+          renderingMode="template"
+        />
       </NativeTabs.Trigger>
     </NativeTabs>
   );
