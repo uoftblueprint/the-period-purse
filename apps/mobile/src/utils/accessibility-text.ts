@@ -24,6 +24,23 @@ export const SYMPTOMS_ACCESSIBILITY_TEXT = {
   NOTES_SECTION: 'Notes',
   NOTES_INPUT: 'Symptom notes',
   FLOW_SUFFIX: 'flow',
+  MOOD_SECTION: 'Mood',
+  MOOD_SUFFIX: 'mood',
+  CRAMPS_SECTION: 'Cramps',
+  CRAMPS_SUFFIX: 'cramps',
+  SLEEP_SECTION: 'Sleep',
+  EXERCISE_SECTION: 'Exercise',
+  EXERCISE_SUFFIX: 'exercise',
+  HOURS: 'hours',
+  MINUTES: 'minutes',
+  EXERCISE_NEEDS_TYPE: 'Choose a type of exercise to save it.',
+  EXERCISE_NEEDS_MINUTES: 'Add how long you exercised to save it.',
+} as const;
+
+export const TRACKING_SETTINGS_TEXT = {
+  SECTION: 'Tracking',
+  SAVE_ERROR: 'Your tracking choice could not be saved. Please try again.',
+  switchLabel: (symptom: string, on: boolean) => `Track ${symptom.toLowerCase()}, ${on ? 'on' : 'off'}`,
 } as const;
 
 export const PERIOD_DATES_ACCESSIBILITY_TEXT = {
