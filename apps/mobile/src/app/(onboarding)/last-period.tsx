@@ -9,9 +9,17 @@ export default function LastPeriod() {
     const theme = useTheme<AppTheme>();
 
     return (
-        <View>
-            <Text>Last Period Page</Text>
-
+        <View
+            style={{
+                flex: 1,
+                padding: theme.spacing.four,
+                backgroundColor: theme.colors.background,
+                justifyContent: 'center',
+                gap: theme.spacing.three,
+            }}
+        >
+            <Text variant="headlineMedium">Last Period Page</Text>
+         
             <AppButton mode="contained" onPress={() => router.push('/symptoms')}>
                 Next Page
             </AppButton>

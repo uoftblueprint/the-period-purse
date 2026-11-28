@@ -9,9 +9,17 @@ export default function Symptoms() {
     const theme = useTheme<AppTheme>();
 
     return (
-        <View>
-            <Text>Symptoms Page</Text>
-
+        <View
+            style={{
+                flex: 1,
+                padding: theme.spacing.four,
+                backgroundColor: theme.colors.background,
+                justifyContent: 'center',
+                gap: theme.spacing.three,
+            }}
+        >
+            <Text variant="headlineMedium">Symptoms Page</Text>
+         
             <AppButton mode="contained" onPress={() => router.push('/all-set')}>
                 Next Page
             </AppButton>

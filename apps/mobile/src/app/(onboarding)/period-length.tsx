@@ -9,11 +9,19 @@ export default function PeriodLength() {
     const theme = useTheme<AppTheme>();
 
     return (
-        <View>
-            <Text>Period Length Page</Text>
+        <View
+            style={{
+                flex: 1,
+                padding: theme.spacing.four,
+                backgroundColor: theme.colors.background,
+                justifyContent: 'center',
+                gap: theme.spacing.three,
+            }}
+        >
+            <Text variant="headlineMedium">Period Length Page</Text>
 
             <AppButton mode="contained" onPress={() => router.push('/last-period')}>
-                Next Page
+                Next
             </AppButton>
 
             <AppButton mode="contained" onPress={() => router.back()}>
