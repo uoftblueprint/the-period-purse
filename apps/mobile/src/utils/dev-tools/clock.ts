@@ -20,7 +20,7 @@
  *   if (__DEV__) installDevClock();
  *
  * Sample replacement for watchLocalDate in hooks/use-today.ts. Keep that file's
- * existing localDateKey helper and React/React Native imports:
+ * existing toLocalDateKey, React and React Native imports:
  *
  *   import { getClockNow, subscribeClockChange } from '@/utils/dev-tools/clock';
  *
@@ -29,7 +29,7 @@
  *     const refresh = () => {
  *       clearTimeout(timer);
  *       const now = getClockNow();
- *       onChange(localDateKey(now));
+ *       onChange(toLocalDateKey(now));
  *       const midnight = new Date(now);
  *       midnight.setHours(24, 0, 0, 0);
  *       timer = setTimeout(refresh, Math.max(1, midnight.getTime() - now.getTime()));
@@ -47,7 +47,7 @@
  *   }
  *
  * Also initialize useToday's state from the same clock:
- *   const [today, setToday] = useState(() => localDateKey(getClockNow()));
+ *   const [today, setToday] = useState(() => toLocalDateKey(getClockNow()));
  *
  * Other current-time reads (e.g. the period selector's future-date guard):
  *   const today = toLocalDateKey(getClockNow()); // existing local date helper

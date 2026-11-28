@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Divider, List, Switch, Text, useTheme } from "react-native-paper";
 import { SymbolView } from "expo-symbols";
 import type { AppTheme } from "@/constants/theme";
+import { setTrackingPreference, useTrackingPreferences, type TrackedSymptom } from "@/features/settings";
 import { DeleteDataItem } from "@/features/settings/components/delete-data-item";
 
 const TRACKING_ITEMS = [
@@ -15,18 +16,17 @@ const TRACKING_ITEMS = [
 export default function SettingsScreen() {
   const theme = useTheme<AppTheme>();
   const [remindSymptoms, setRemindSymptoms] = useState(true);
-  const [selectedTracking, setSelectedTracking] = useState<string[]>([
-    "mood",
-    "exercise",
-    "sleep",
-    "cramps",
-  ]);
+  const { preferences, isLoading } = useTrackingPreferences();
+  const [trackingError, setTrackingError] = useState(false);
 
-  const toggleTracking = (key: string) => {
-    setSelectedTracking((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
-    );
-  };
+  async function updateTracking(symptom: TrackedSymptom, on: boolean) {
+    setTrackingError(false);
+    try {
+      await setTrackingPreference(symptom, on);
+    } catch {
+      setTrackingError(true);
+    }
+  }
 
   const renderChevron = () => (
     <View
@@ -78,14 +78,15 @@ export default function SettingsScreen() {
       </Text>
       <View style={[styles.trackingRow, { gap: theme.spacing.three }]}>
         {TRACKING_ITEMS.map((item) => {
-          const isSelected = selectedTracking.includes(item.key);
+          const isSelected = preferences[item.key];
           return (
             <Pressable
               key={item.key}
-              onPress={() => toggleTracking(item.key)}
+              onPress={() => updateTracking(item.key, !isSelected)}
+              disabled={isLoading}
               accessibilityRole="button"
               accessibilityLabel={`Toggle ${item.label} tracking`}
-              accessibilityState={{ selected: isSelected }}
+              accessibilityState={{ selected: isSelected, disabled: isLoading }}
               style={styles.trackingItem}
             >
               <View
@@ -121,6 +122,25 @@ export default function SettingsScreen() {
           );
         })}
       </View>
+      <List.Item
+        title="Flow"
+        titleStyle={rowTitleStyle}
+        style={styles.row}
+        right={() => (
+          <Switch
+            value={preferences.flow}
+            disabled={isLoading}
+            onValueChange={(on) => updateTracking("flow", on)}
+            accessibilityLabel="Track flow"
+            color={theme.colors.primary}
+          />
+        )}
+      />
+      {trackingError && (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
+          Couldn’t save tracking preferences. Try again.
+        </Text>
+      )}
 
       {/* Notifications */}
       <List.Section style={{ marginTop: theme.spacing.four }}>

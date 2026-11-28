@@ -1,4 +1,7 @@
 import type { DailyLog, FlowLevel } from '@/features/daily-log';
+import { toLocalDateKey } from '@/utils/local-date-key';
+
+export { toLocalDateKey } from '@/utils/local-date-key';
 
 export type SymptomDraft = { flow: FlowLevel | null; notes: string };
 
@@ -10,12 +13,6 @@ export function symptomDraftFromLog(day?: DailyLog): SymptomDraft {
 
 export function hasSymptomChanges(draft: SymptomDraft, baseline: SymptomDraft = emptySymptomDraft()): boolean {
   return draft.flow !== baseline.flow || draft.notes.trim() !== baseline.notes.trim();
-}
-
-export function toLocalDateKey(date: Date): string {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((value, index) => String(value).padStart(index === 0 ? 4 : 2, '0'))
-    .join('-');
 }
 
 function fromLocalDateKey(key: string): Date {
