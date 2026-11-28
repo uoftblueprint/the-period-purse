@@ -12,7 +12,6 @@ import type { AppTheme } from '@/constants/theme';
 import { AppButton } from '@/constants/button';
 import { useToday } from '@/hooks/use-today';
 import { getLoggedDays, saveDay } from '@/features/daily-log';
-import { useTrackingPreferences } from '@/features/settings';
 
 import { createDiscardConfirmation } from '../shared/discard-confirmation/discard-confirmation';
 import { canLogSymptomDate, emptySymptomDraft, formatSymptomDate, hasSymptomChanges, shiftSymptomDate, symptomDraftFromLog, type SymptomDraft } from './symptom-draft';
@@ -25,7 +24,7 @@ import { LOGGING_STATUS_TEXT, SYMPTOMS_ACCESSIBILITY_TEXT } from '@/utils/access
 export type DailySymptomsHandle = { requestClose: () => void };
 type Props = { initialDate: string; onClose: () => void; ref?: Ref<DailySymptomsHandle> };
 
-/** Edit a saved day's symptoms and notes. */
+/** Edit a saved day's Flow + Notes; publish to the calendar only after Save. */
 export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   const theme = useTheme<AppTheme>();
   const styles = createStyles(theme);
@@ -37,10 +36,9 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   ), [date]);
   const { data: baseline, loading, error: loadError, reload } = useLogLoad(loadRecord);
   const { submitting, error: saveError, submit } = useLogSubmission();
-  const { preferences, isLoading: preferencesLoading } = useTrackingPreferences();
   const [edits, setEdits] = useState<{ date: string; draft: SymptomDraft } | null>(null);
   const draft = edits?.date === date ? edits.draft : baseline ?? emptySymptomDraft();
-  const busy = loading || preferencesLoading || loadError || submitting;
+  const busy = loading || loadError || submitting;
   function setDraft(update: (draft: SymptomDraft) => SymptomDraft) {
     setEdits((current) => ({ date, draft: update(current?.date === date ? current.draft : baseline ?? emptySymptomDraft()) }));
   }
@@ -50,8 +48,7 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   const confirmationRef = useRef<ReturnType<typeof createDiscardConfirmation> | null>(null);
   if (!confirmationRef.current) confirmationRef.current = createDiscardConfirmation(setConfirming);
   const confirmation = confirmationRef.current;
-  const visibleDraft = preferences.flow ? draft : { ...draft, flow: baseline?.flow ?? null };
-  const dirty = !loading && !preferencesLoading && !loadError && hasSymptomChanges(visibleDraft, baseline);
+  const dirty = !loading && !loadError && hasSymptomChanges(draft, baseline);
   const today = useToday();
 
   function requestAction(action: () => void) {
@@ -78,11 +75,7 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   async function save() {
     if (!dirty || busy) return;
     Keyboard.dismiss();
-    if (await submit(() => saveDay({
-      date,
-      ...(preferences.flow ? { flow: draft.flow } : {}),
-      notes: draft.notes.trim() || null,
-    }))) onClose();
+    if (await submit(() => saveDay({ date, flow: draft.flow, notes: draft.notes.trim() || null }))) onClose();
   }
 
   return (
@@ -103,18 +96,16 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
         <DateArrow direction={1} disabled={busy || !canLogSymptomDate(shiftSymptomDate(date, 1), today)} onPress={() => switchDate(1)} />
       </View>
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {loading || preferencesLoading ? <ActivityIndicator color={theme.colors.primary} accessibilityLabel={LOGGING_STATUS_TEXT.LOADING} /> : loadError ? (
+        {loading ? <ActivityIndicator color={theme.colors.primary} accessibilityLabel={LOGGING_STATUS_TEXT.LOADING} /> : loadError ? (
           <View style={styles.loadError}>
             <Text accessibilityRole="alert" style={styles.error}>{LOGGING_STATUS_TEXT.LOAD_ERROR}</Text>
             <Button onPress={reload}>{LOGGING_STATUS_TEXT.RETRY}</Button>
           </View>
         ) : <>
-        {preferences.flow && <>
-          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.FLOW_SECTION} icon={FlowIcon} active={draft.flow !== null} expanded={flowExpanded} onToggle={() => setFlowExpanded((value) => !value)}>
-            <SymptomFlowPicker value={draft.flow} disabled={submitting} onChange={(flow) => setDraft((current) => ({ ...current, flow }))} />
-          </SymptomSection>
-          <View style={styles.divider} />
-        </>}
+        <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.FLOW_SECTION} icon={FlowIcon} active={draft.flow !== null} expanded={flowExpanded} onToggle={() => setFlowExpanded((value) => !value)}>
+          <SymptomFlowPicker value={draft.flow} disabled={submitting} onChange={(flow) => setDraft((current) => ({ ...current, flow }))} />
+        </SymptomSection>
+        <View style={styles.divider} />
         <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.NOTES_SECTION} icon={NotesIcon} active={draft.notes.trim().length > 0} expanded={notesExpanded} onToggle={() => setNotesExpanded((value) => !value)}>
           <SymptomNotesInput value={draft.notes} disabled={submitting} onChange={(notes) => setDraft((current) => ({ ...current, notes }))} onFocus={() => scroll.current?.scrollToEnd({ animated: true })} />
         </SymptomSection>
