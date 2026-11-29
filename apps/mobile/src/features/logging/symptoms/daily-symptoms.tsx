@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { Fragment, useCallback, useImperativeHandle, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Image } from 'expo-image';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
@@ -12,11 +12,20 @@ import type { AppTheme } from '@/constants/theme';
 import { AppButton } from '@/constants/button';
 import { useToday } from '@/hooks/use-today';
 import { getLoggedDays, saveDay } from '@/features/daily-log';
+import { useTrackingPreferences } from '@/features/settings';
 
 import { createDiscardConfirmation } from '../shared/discard-confirmation/discard-confirmation';
-import { canLogSymptomDate, emptySymptomDraft, formatSymptomDate, hasSymptomChanges, shiftSymptomDate, symptomDraftFromLog, type SymptomDraft } from './symptom-draft';
+import {
+  canLogSymptomDate, canSaveSymptomDraft, emptySymptomDraft, exerciseDraftProblem, formatSymptomDate, hasSymptomChanges,
+  shiftSymptomDate, symptomDraftFromLog, symptomDraftToLog, visibleSymptomSections, type SymptomDraft, type SymptomSectionKey,
+} from './symptom-draft';
 import { useLogLoad, useLogSubmission } from '../shared/use-logging-request';
+import { SymptomDurationInput } from './symptom-duration-input';
 import { SymptomFlowPicker } from './symptom-flow-picker';
+import { SymptomOptionPicker } from './symptom-option-picker';
+import {
+  CRAMP_PICKER_OPTIONS, CrampsSectionIcon, EXERCISE_PICKER_OPTIONS, ExerciseSectionIcon, MOOD_PICKER_OPTIONS, MoodSectionIcon, SleepSectionIcon,
+} from './symptom-options';
 import { SymptomNotesInput } from './symptom-notes-input';
 import { SymptomSection } from './symptom-section';
 import { LOGGING_STATUS_TEXT, SYMPTOMS_ACCESSIBILITY_TEXT } from '@/utils/accessibility-text';
@@ -24,7 +33,7 @@ import { LOGGING_STATUS_TEXT, SYMPTOMS_ACCESSIBILITY_TEXT } from '@/utils/access
 export type DailySymptomsHandle = { requestClose: () => void };
 type Props = { initialDate: string; onClose: () => void; ref?: Ref<DailySymptomsHandle> };
 
-/** Edit a saved day's Flow + Notes; publish to the calendar only after Save. */
+/** Edit a saved day's symptoms; publish to the calendar only after Save. Shows only the symptoms the user tracks. */
 export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   const theme = useTheme<AppTheme>();
   const styles = createStyles(theme);
@@ -38,17 +47,20 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   const { submitting, error: saveError, submit } = useLogSubmission();
   const [edits, setEdits] = useState<{ date: string; draft: SymptomDraft } | null>(null);
   const draft = edits?.date === date ? edits.draft : baseline ?? emptySymptomDraft();
+  const { preferences, isLoading: preferencesLoading } = useTrackingPreferences();
+  const sections = visibleSymptomSections(preferences);
   const busy = loading || loadError || submitting;
   function setDraft(update: (draft: SymptomDraft) => SymptomDraft) {
     setEdits((current) => ({ date, draft: update(current?.date === date ? current.draft : baseline ?? emptySymptomDraft()) }));
   }
-  const [flowExpanded, setFlowExpanded] = useState(false);
-  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [expanded, setExpanded] = useState<Partial<Record<SymptomSectionKey, boolean>>>({});
   const [confirming, setConfirming] = useState(false);
   const confirmationRef = useRef<ReturnType<typeof createDiscardConfirmation> | null>(null);
   if (!confirmationRef.current) confirmationRef.current = createDiscardConfirmation(setConfirming);
   const confirmation = confirmationRef.current;
+  // `dirty` drives the discard prompt; Save also waits until exercise is complete.
   const dirty = !loading && !loadError && hasSymptomChanges(draft, baseline);
+  const canSave = dirty && canSaveSymptomDraft(draft, baseline);
   const today = useToday();
 
   function requestAction(action: () => void) {
@@ -73,9 +85,61 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
   }
 
   async function save() {
-    if (!dirty || busy) return;
+    if (!canSave || busy) return;
     Keyboard.dismiss();
-    if (await submit(() => saveDay({ date, flow: draft.flow, notes: draft.notes.trim() || null }))) onClose();
+    if (await submit(() => saveDay(symptomDraftToLog(date, draft, sections)))) onClose();
+  }
+
+  function sectionProps(key: SymptomSectionKey) {
+    return { expanded: !!expanded[key], onToggle: () => setExpanded((current) => ({ ...current, [key]: !current[key] })) };
+  }
+
+  const exerciseProblem = exerciseDraftProblem(draft.exercise);
+  function renderSection(key: SymptomSectionKey) {
+    switch (key) {
+      case 'flow':
+        return (
+          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.FLOW_SECTION} icon={FlowIcon} active={draft.flow !== null} {...sectionProps(key)}>
+            <SymptomFlowPicker value={draft.flow} disabled={submitting} onChange={(flow) => setDraft((current) => ({ ...current, flow }))} />
+          </SymptomSection>
+        );
+      case 'mood':
+        return (
+          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.MOOD_SECTION} icon={MoodSectionIcon} active={draft.mood !== null} {...sectionProps(key)}>
+            <SymptomOptionPicker options={MOOD_PICKER_OPTIONS} value={draft.mood} accessibilitySuffix={SYMPTOMS_ACCESSIBILITY_TEXT.MOOD_SUFFIX} disabled={submitting} onChange={(mood) => setDraft((current) => ({ ...current, mood }))} />
+          </SymptomSection>
+        );
+      case 'sleep':
+        return (
+          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.SLEEP_SECTION} icon={SleepSectionIcon} active={!!draft.sleep} {...sectionProps(key)}>
+            <SymptomDurationInput label={SYMPTOMS_ACCESSIBILITY_TEXT.SLEEP_SECTION} value={draft.sleep} disabled={submitting} onChange={(sleep) => setDraft((current) => ({ ...current, sleep }))} />
+          </SymptomSection>
+        );
+      case 'cramps':
+        return (
+          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.CRAMPS_SECTION} icon={CrampsSectionIcon} active={draft.cramps !== null} {...sectionProps(key)}>
+            <SymptomOptionPicker options={CRAMP_PICKER_OPTIONS} value={draft.cramps} accessibilitySuffix={SYMPTOMS_ACCESSIBILITY_TEXT.CRAMPS_SUFFIX} disabled={submitting} onChange={(cramps) => setDraft((current) => ({ ...current, cramps }))} />
+          </SymptomSection>
+        );
+      case 'exercise':
+        return (
+          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.EXERCISE_SECTION} icon={ExerciseSectionIcon} active={!!draft.exercise.type || !!draft.exercise.minutes} {...sectionProps(key)}>
+            <SymptomDurationInput label={SYMPTOMS_ACCESSIBILITY_TEXT.EXERCISE_SECTION} value={draft.exercise.minutes} disabled={submitting} onChange={(minutes) => setDraft((current) => ({ ...current, exercise: { ...current.exercise, minutes } }))} />
+            {exerciseProblem && (
+              <Text variant="bodySmall" accessibilityLiveRegion="polite" style={styles.hint}>
+                {exerciseProblem === 'type' ? SYMPTOMS_ACCESSIBILITY_TEXT.EXERCISE_NEEDS_TYPE : SYMPTOMS_ACCESSIBILITY_TEXT.EXERCISE_NEEDS_MINUTES}
+              </Text>
+            )}
+            <SymptomOptionPicker options={EXERCISE_PICKER_OPTIONS} value={draft.exercise.type} accessibilitySuffix={SYMPTOMS_ACCESSIBILITY_TEXT.EXERCISE_SUFFIX} disabled={submitting} onChange={(type) => setDraft((current) => ({ ...current, exercise: { ...current.exercise, type } }))} />
+          </SymptomSection>
+        );
+      case 'notes':
+        return (
+          <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.NOTES_SECTION} icon={NotesIcon} active={draft.notes.trim().length > 0} {...sectionProps(key)}>
+            <SymptomNotesInput value={draft.notes} disabled={submitting} onChange={(notes) => setDraft((current) => ({ ...current, notes }))} onFocus={() => scroll.current?.scrollToEnd({ animated: true })} />
+          </SymptomSection>
+        );
+    }
   }
 
   return (
@@ -96,19 +160,18 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
         <DateArrow direction={1} disabled={busy || !canLogSymptomDate(shiftSymptomDate(date, 1), today)} onPress={() => switchDate(1)} />
       </View>
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {loading ? <ActivityIndicator color={theme.colors.primary} accessibilityLabel={LOGGING_STATUS_TEXT.LOADING} /> : loadError ? (
+        {loading || preferencesLoading ? <ActivityIndicator color={theme.colors.primary} accessibilityLabel={LOGGING_STATUS_TEXT.LOADING} /> : loadError ? (
           <View style={styles.loadError}>
             <Text accessibilityRole="alert" style={styles.error}>{LOGGING_STATUS_TEXT.LOAD_ERROR}</Text>
             <Button onPress={reload}>{LOGGING_STATUS_TEXT.RETRY}</Button>
           </View>
         ) : <>
-        <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.FLOW_SECTION} icon={FlowIcon} active={draft.flow !== null} expanded={flowExpanded} onToggle={() => setFlowExpanded((value) => !value)}>
-          <SymptomFlowPicker value={draft.flow} disabled={submitting} onChange={(flow) => setDraft((current) => ({ ...current, flow }))} />
-        </SymptomSection>
-        <View style={styles.divider} />
-        <SymptomSection title={SYMPTOMS_ACCESSIBILITY_TEXT.NOTES_SECTION} icon={NotesIcon} active={draft.notes.trim().length > 0} expanded={notesExpanded} onToggle={() => setNotesExpanded((value) => !value)}>
-          <SymptomNotesInput value={draft.notes} disabled={submitting} onChange={(notes) => setDraft((current) => ({ ...current, notes }))} onFocus={() => scroll.current?.scrollToEnd({ animated: true })} />
-        </SymptomSection>
+        {sections.map((key, index) => (
+          <Fragment key={key}>
+            {index > 0 && <View style={styles.divider} />}
+            {renderSection(key)}
+          </Fragment>
+        ))}
         </>}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, theme.spacing.three) + theme.spacing.four }]}>
@@ -117,7 +180,7 @@ export function DailySymptoms({ initialDate, onClose, ref }: Props) {
           mode="contained"
           buttonColor={theme.colors.primary}
           textColor={theme.colors.onPrimary}
-          disabled={!dirty || busy}
+          disabled={!canSave || busy}
           loading={submitting}
           onPress={save}
           contentStyle={styles.saveContent}>
@@ -164,6 +227,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingBottom: theme.spacing.five },
   loadError: { paddingHorizontal: theme.spacing.four, gap: theme.spacing.three },
+  hint: { color: theme.colors.outlineVariant, textAlign: 'center', paddingHorizontal: theme.spacing.four, paddingTop: theme.spacing.two },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.secondaryContainer },
   footer: { paddingHorizontal: theme.spacing.four, paddingTop: theme.spacing.three, gap: theme.spacing.three },
   saveContent: { minHeight: 44 },

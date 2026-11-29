@@ -1,33 +1,14 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Divider, List, Switch, Text, useTheme } from "react-native-paper";
 import { SymbolView } from "expo-symbols";
 import type { AppTheme } from "@/constants/theme";
 import { DeleteDataItem } from "@/features/settings/components/delete-data-item";
-
-const TRACKING_ITEMS = [
-  { key: "mood", label: "Mood", icon: "face.smiling" },
-  { key: "exercise", label: "Exercise", icon: "figure.run" },
-  { key: "sleep", label: "Sleep", icon: "moon.fill" },
-  { key: "cramps", label: "Cramps", icon: "bolt.fill" },
-] as const;
+import { TrackingSwitches } from "@/features/settings/components/tracking-switches";
 
 export default function SettingsScreen() {
   const theme = useTheme<AppTheme>();
   const [remindSymptoms, setRemindSymptoms] = useState(true);
-  const [selectedTracking, setSelectedTracking] = useState<string[]>([
-    "mood",
-    "exercise",
-    "sleep",
-    "cramps",
-  ]);
-
-  const toggleTracking = (key: string) => {
-    setSelectedTracking((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
-    );
-  };
-
   const renderChevron = () => (
     <View
       style={[
@@ -70,60 +51,19 @@ export default function SettingsScreen() {
         paddingBottom: theme.spacing.four,
       }}
     >
-      {/* Tracking Preferences */}
-      <Text
-        style={[sectionHeaderStyle, { marginBottom: theme.spacing.two }]}
-      >
-        Tracking Preferences
-      </Text>
-      <View style={[styles.trackingRow, { gap: theme.spacing.three }]}>
-        {TRACKING_ITEMS.map((item) => {
-          const isSelected = selectedTracking.includes(item.key);
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => toggleTracking(item.key)}
-              accessibilityRole="button"
-              accessibilityLabel={`Toggle ${item.label} tracking`}
-              accessibilityState={{ selected: isSelected }}
-              style={styles.trackingItem}
-            >
-              <View
-                style={[
-                  styles.trackingTile,
-                  {
-                    borderRadius: theme.radii.lg,
-                    backgroundColor: isSelected
-                      ? theme.colors.primary
-                      : theme.colors.surface,
-                  },
-                ]}
-              >
-                <SymbolView
-                  name={item.icon}
-                  size={28}
-                  tintColor={theme.colors.onPrimary}
-                />
-              </View>
-              <Text
-                style={[
-                  theme.fonts.bodyMedium,
-                  styles.trackingLabel,
-                  {
-                    color: theme.colors.onBackground,
-                    marginTop: theme.spacing.one,
-                  },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* Tracking: which symptoms the daily form shows */}
+      <List.Section style={{ marginTop: 0 }}>
+        <Text
+          style={[sectionHeaderStyle, { marginBottom: theme.spacing.one }]}
+          accessibilityRole="header"
+        >
+          Tracking
+        </Text>
+        <TrackingSwitches />
+      </List.Section>
 
       {/* Notifications */}
-      <List.Section style={{ marginTop: theme.spacing.four }}>
+      <List.Section style={{ marginTop: theme.spacing.three }}>
         <Text
           style={[sectionHeaderStyle, { marginBottom: theme.spacing.one }]}
         >
@@ -194,23 +134,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  trackingRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  trackingItem: {
-    flex: 1,
-    alignItems: "center",
-  },
-  trackingTile: {
-    width: "100%",
-    aspectRatio: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  trackingLabel: {
-    textAlign: "center",
   },
   row: {
     paddingHorizontal: 0,

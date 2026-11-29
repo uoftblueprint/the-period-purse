@@ -73,3 +73,26 @@ describe('parseStoredDays', () => {
     });
   });
 });
+
+describe('parseStoredDays: mood, cramps, sleep, exercise and ovulation', () => {
+  const day = { date: '2026-01-01', flow: 'Heavy' };
+
+  it('keeps valid values', () => {
+    const stored = { '2026-01-01': { ...day, mood: 'lol', cramps: 'Terrible', sleep: 1440, exercise: { type: 'Ball sports', minutes: 1 }, ovulation: true } };
+    expect(parse(stored)).toEqual(stored);
+  });
+
+  it.each([
+    ['mood', 'Ecstatic'],
+    ['cramps', 'Mild'],
+    ['sleep', 0],
+    ['sleep', 1441],
+    ['sleep', 30.5],
+    ['exercise', { type: 'Running', minutes: 30 }],
+    ['exercise', { type: 'Yoga', minutes: 0 }],
+    ['exercise', { minutes: 30 }],
+    ['ovulation', 'yes'],
+  ])('removes invalid %s %p and keeps the rest of the day', (field, value) => {
+    expect(parse({ '2026-01-01': { ...day, [field]: value } })).toEqual({ '2026-01-01': day });
+  });
+});

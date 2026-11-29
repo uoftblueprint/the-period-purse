@@ -15,10 +15,11 @@
  *   (idle -> deleting -> success | error) flow for the UI to react to.
  */
 import { deleteDailyLogs } from "@/features/daily-log/daily-log-storage";
+import { deleteTrackingPreferences } from "@/features/settings/tracking-preferences";
 import { useState } from "react";
 
 // Every feature that stores tracking data adds its deleter here.
-const DATA_DELETERS: (() => Promise<void>)[] = [deleteDailyLogs];
+const DATA_DELETERS: (() => Promise<void>)[] = [deleteDailyLogs, deleteTrackingPreferences];
 
 /**
  * Runs every added deleter in the DATA_DELETERS array, one after another, 
