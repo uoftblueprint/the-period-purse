@@ -15,7 +15,7 @@ const CALENDAR_HEIGHT = 420;
 
 type MonthCalendarProps = {
   /** Called with the tapped day as YYYY-MM-DD. */
-  onDayPress: (date: string) => void;
+  onDayPress?: (date: string) => void;
   /** Preview a date without triggering its normal tap action. */
   onDayLongPress?: (date: string) => void;
   /** End a held-date preview on release or gesture cancellation. */
@@ -43,7 +43,7 @@ type DayProps = {
   marking?: { selected?: boolean; selectedColor?: string; selectedTextColor?: string; flow?: FlowLevel };
 };
 
-type DayContext = { today: string; selectedDate?: string; isFlowSelection: boolean; canPreview: boolean; onDayPreviewEnd?: () => void };
+type DayContext = { today: string; selectedDate?: string; isFlowSelection: boolean; canPreview: boolean; canPress: boolean; onDayPreviewEnd?: () => void };
 const CalendarDayContext = createContext<DayContext | null>(null);
 const monthKey = (month: { toString: (format: string) => string }) => month.toString('yyyy-MM');
 
@@ -66,10 +66,10 @@ export function MonthCalendar({ onDayPress, onDayLongPress, onDayPreviewEnd, ini
   }, []);
   const dayContext = useMemo(() => ({
     today, selectedDate, isFlowSelection: markedDatesPurpose === 'flow-selection',
-    canPreview: Boolean(onDayLongPress),
+    canPreview: Boolean(onDayLongPress), canPress: Boolean(onDayPress),
     onDayPreviewEnd,
-  }), [today, selectedDate, markedDatesPurpose, onDayLongPress, onDayPreviewEnd]);
-  const handleDayPress = useCallback((day: DateData) => onDayPress(day.dateString), [onDayPress]);
+  }), [today, selectedDate, markedDatesPurpose, onDayLongPress, onDayPress, onDayPreviewEnd]);
+  const handleDayPress = useCallback((day: DateData) => onDayPress?.(day.dateString), [onDayPress]);
   const handleDayLongPress = useCallback((day: DateData) => onDayLongPress?.(day.dateString), [onDayLongPress]);
 
   // CalendarList measures its scroll ranges from the month it opens on,
@@ -148,7 +148,7 @@ function CalendarDay(props: DayProps) {
   return <Day
     date={date}
     state={state}
-    onPress={onPress}
+    onPress={context.canPress ? onPress : undefined}
     onLongPress={context.canPreview ? onLongPress : undefined}
     onDayPreviewEnd={context.onDayPreviewEnd}
     marking={marking}
@@ -171,7 +171,7 @@ const Day = memo(function Day({ date, state, onPress, onLongPress, onDayPreviewE
   }) : '', [date?.year, date?.month, date?.day]);
   if (!date) return null;
 
-  const disabled = state === 'disabled' || isFuture;
+  const disabled = state === 'disabled' || isFuture || (!onPress && !onLongPress);
   const markingLabel = isFlowSelection
     ? MONTH_CALENDAR_ACCESSIBILITY_TEXT.SELECTED_FLOW_DATE
     : `${marking?.flow ? `${marking.flow} ` : ''}${MONTH_CALENDAR_ACCESSIBILITY_TEXT.RECORDED_FLOW}`;
@@ -198,7 +198,7 @@ const Day = memo(function Day({ date, state, onPress, onLongPress, onDayPreviewE
         isToday && styles.today,
         isSelected && styles.selected,
       ]}>
-      <Text style={[marking?.selected && { color: marking.selectedTextColor }, disabled && styles.disabledText]}>{date.day}</Text>
+      <Text style={[marking?.selected && { color: marking.selectedTextColor }, (state === 'disabled' || isFuture) && styles.disabledText]}>{date.day}</Text>
       {marking?.selected && marking.flow && <FlowIcon level={marking.flow} size={14} color={marking.selectedTextColor} />}
     </Pressable>
   );

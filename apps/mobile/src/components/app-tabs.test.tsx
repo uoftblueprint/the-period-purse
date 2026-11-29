@@ -10,7 +10,9 @@ it('registers each native tab screen once so the navigator can mount', () => {
     .filter((child) => isValidElement<{ name: string }>(child) && child.type === NativeTabs.Trigger)
     .map((child) => isValidElement<{ name: string }>(child) ? child.props.name : undefined);
 
-  expect(names).toContain('logging-demo');
+  expect(names).toEqual(['calendar', 'learn', 'settings', 'cycle', 'product-grid']);
+  // Android's native bottom navigation supports at most five tabs.
+  expect(names.length).toBeLessThanOrEqual(5);
   expect(names.filter((name) => name === 'settings')).toHaveLength(1);
   expect(new Set(names).size).toBe(names.length);
 });
