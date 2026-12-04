@@ -27,7 +27,7 @@ export default function Welcome() {
       >
 
         <Image
-          source={require('@/assets/images/tpp_logo.png')}
+          source={require('@/assets/images/onboarding/tpp-logo.png')}
           style={{ width: 250, height: 250 }}
           resizeMode="contain"
           accessibilityLabel="TPP logo"
