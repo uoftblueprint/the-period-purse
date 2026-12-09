@@ -7,7 +7,6 @@ import {
   saveDays,
   subscribeToDailyLog,
 } from './daily-log-storage';
-import type { DailyLog } from './types';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -41,8 +40,7 @@ describe('dailyLogStorage', () => {
   });
 
   it('keeps fields that a save does not include', async () => {
-    // `mood` stands in for a field a later feature will add to DailyLog.
-    await saveDay({ date: '2026-01-01', flow: 'Heavy', mood: 'Happy' } as DailyLog);
+    await saveDay({ date: '2026-01-01', flow: 'Heavy', mood: 'Happy' });
     await saveDay({ date: '2026-01-01', flow: null });
     expect(await getLoggedDays()).toEqual([{ date: '2026-01-01', flow: null, mood: 'Happy' }]);
   });
@@ -50,7 +48,7 @@ describe('dailyLogStorage', () => {
   it('keeps both fields when overlapping saves touch the same day', async () => {
     await Promise.all([
       saveDay({ date: '2026-01-01', flow: 'Heavy' }),
-      saveDay({ date: '2026-01-01', mood: 'Sad' } as DailyLog),
+      saveDay({ date: '2026-01-01', mood: 'Sad' }),
     ]);
     expect(await getLoggedDays()).toEqual([{ date: '2026-01-01', flow: 'Heavy', mood: 'Sad' }]);
   });
@@ -58,9 +56,38 @@ describe('dailyLogStorage', () => {
   it('merges the same date passed twice in one save', async () => {
     await saveDays([
       { date: '2026-01-01', flow: 'Heavy' },
-      { date: '2026-01-01', mood: 'Sad' } as DailyLog,
+      { date: '2026-01-01', mood: 'Sad' },
     ]);
     expect(await getLoggedDays()).toEqual([{ date: '2026-01-01', flow: 'Heavy', mood: 'Sad' }]);
+  });
+
+  it.each([0, -30])('clears an existing sleep entry when saving %p minutes', async (sleep) => {
+    const date = '2026-01-01';
+    await saveDay({ date, sleep: 480, ovulation: false });
+    await saveDay({ date, sleep });
+    expect(await getLoggedDays()).toEqual([{ date, sleep: null, ovulation: false }]);
+  });
+
+  it('clears exercise when saving null', async () => {
+    const date = '2026-01-01';
+    await saveDay({ date, exercise: { type: 'Yoga', minutes: 30 }, notes: 'Morning' });
+    await saveDays([{ date, exercise: null }]);
+    expect(await getLoggedDays()).toEqual([{ date, exercise: null, notes: 'Morning' }]);
+  });
+
+  it('ignores invalid or undefined updates while applying valid fields', async () => {
+    const date = '2026-01-01';
+    await saveDay({ date, sleep: 480, mood: 'Happy', exercise: { type: 'Yoga', minutes: 30 } });
+    await saveDay({ date, sleep: 1441, mood: undefined, exercise: { type: 'Yoga', minutes: 0 }, cramps: 'Bad' });
+    expect(await getLoggedDays()).toEqual([{ date, sleep: 480, mood: 'Happy', exercise: { type: 'Yoga', minutes: 30 }, cramps: 'Bad' }]);
+  });
+
+  it('rejects a batch containing a future day before writing any changes', async () => {
+    await expect(saveDays([
+      { date: '2026-01-01', flow: 'Heavy' },
+      { date: '9999-01-01', flow: 'Light' },
+    ])).rejects.toThrow(/future/i);
+    expect(await getLoggedDays()).toEqual([]);
   });
 
   it('stores days under the versioned key, keyed by date', async () => {
