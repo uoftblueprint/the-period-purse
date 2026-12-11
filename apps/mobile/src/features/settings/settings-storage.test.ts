@@ -22,7 +22,7 @@ describe('settings storage', () => {
   it('keeps fields that were not passed to a later save', async () => {
     await saveSettings({ periodLength: 5 });
     await saveSettings({ setupDone: true });
-    expect(await getSettings()).toEqual({ setupDone: true, periodLength: 5, symptoms: [] });
+    expect(await getSettings()).toEqual({ setupDone: true, periodLength: 5 });
   });
 
   it('clears an optional field when it is saved as undefined', async () => {
@@ -34,8 +34,8 @@ describe('settings storage', () => {
   });
 
   it('keeps both fields when two saves start together', async () => {
-    await Promise.all([saveSettings({ symptoms: ['mood'] }), saveSettings({ setupDone: true })]);
-    expect(await getSettings()).toEqual({ setupDone: true, symptoms: ['mood'] });
+    await Promise.all([saveSettings({ setupDone: true }), saveSettings({ periodLength: 5 })]);
+    expect(await getSettings()).toEqual({ setupDone: true, periodLength: 5 });
   });
 
   it('notifies listeners on save and delete, and stops after unsubscribe', async () => {
@@ -50,7 +50,7 @@ describe('settings storage', () => {
   });
 
   it('resets to the defaults after delete', async () => {
-    await saveSettings({ setupDone: true, symptoms: ['sleep'] });
+    await saveSettings({ setupDone: true });
     await deleteSettings();
     expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
   });

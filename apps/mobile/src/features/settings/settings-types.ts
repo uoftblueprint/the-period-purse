@@ -1,39 +1,17 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 /**
- * Options the user can pick from to track (flow is tracked by default so isn't here).
- */
-export const SYMPTOM_PREFERENCES = [
-  "sleep",
-  "mood",
-  "cramps",
-  "exercise",
-  "ovulation",
-] as const;
-export type SymptomPreference = (typeof SYMPTOM_PREFERENCES)[number];
-
-/**
- * All the fields stored under Settings.
- * Each should be able to fail independently without impacting the others.
+ * Everything stored under the settings key. Each field ends in `.catch(...)`
+ * so one bad stored value falls back to its default without losing the rest.
  */
 export const SettingsSchema = z.object({
-  /**
-   * True once Onboarding completes, cleared by "Delete my data."
-   */
+  /** True once onboarding has completed. Cleared by "Delete my data". */
   setupDone: z.boolean().catch(false),
-  /**
-   * The average period length in days, empty if user skips.
-   */
+  /** The average period length in days, absent if the user skipped it. */
   periodLength: z.number().int().min(1).max(31).optional().catch(undefined),
-  /**
-   * Symptoms chosen by user for tracking.
-   */
-  symptoms: z.array(z.enum(SYMPTOM_PREFERENCES)).catch([]),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
 
-/**
- * Handles defaults for empty fields to fall back to.
- */
+/** Every field has a fallback, so parsing an empty object gives the defaults. */
 export const DEFAULT_SETTINGS: Settings = SettingsSchema.parse({});

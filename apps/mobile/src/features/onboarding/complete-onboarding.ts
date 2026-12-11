@@ -1,7 +1,7 @@
 import { canLogSymptomDate } from '@/features/logging/symptoms/symptom-draft';
 import { logPeriodDates } from '@/features/periods';
+import { setAllTrackingPreferences, type TrackingPreferences } from '@/features/settings';
 import { saveSettings } from '@/features/settings/settings-storage';
-import type { SymptomPreference } from '@/features/settings/settings-types';
 
 import { getPeriodDates } from './get-period-dates';
 
@@ -11,13 +11,14 @@ const DEFAULT_PERIOD_LENGTH = 5;
 export type OnboardingAnswers = {
   periodLength?: number;
   lastPeriodStart?: string;
-  symptoms: SymptomPreference[];
+  /** Which optional symptoms to track. Flow is always tracked, so it isn't here. */
+  symptoms: Omit<TrackingPreferences, 'flow'>;
 };
 
 /**
  * Saves everything the intro collected and marks setup as done.
- * Validates first, logs the last period's dates, and sets the setup flag
- * in the final write, so a failure earlier leaves setup not done.
+ * Validates first, then writes in order: period dates, tracking preferences,
+ * and last the setup flag, so a failure earlier leaves setup not done.
  */
 export async function completeOnboarding(answers: OnboardingAnswers, today: string): Promise<void> {
   const { periodLength, lastPeriodStart, symptoms } = answers;
@@ -38,5 +39,8 @@ export async function completeOnboarding(answers: OnboardingAnswers, today: stri
     await logPeriodDates(dates, []);
   }
 
-  await saveSettings({ periodLength, symptoms: [...new Set(symptoms)], setupDone: true });
+  // flow goes last so a caller can never turn it off.
+  await setAllTrackingPreferences({ ...symptoms, flow: true });
+
+  await saveSettings({ periodLength, setupDone: true });
 }
