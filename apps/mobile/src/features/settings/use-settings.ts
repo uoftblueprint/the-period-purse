@@ -13,6 +13,8 @@ export type SettingsStatus = 'loading' | 'ready' | 'error';
 export function useSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<Error | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const reload = () => setAttempt((count) => count + 1);
 
   useEffect(() => {
     let active = true;
@@ -38,9 +40,9 @@ export function useSettings() {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [attempt]);
 
   const status: SettingsStatus = error ? 'error' : settings ? 'ready' : 'loading';
 
-  return { status, settings, error };
+  return { status, settings, error, reload };
 }
