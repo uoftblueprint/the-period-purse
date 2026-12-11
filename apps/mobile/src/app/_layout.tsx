@@ -8,9 +8,10 @@ import { useFonts } from 'expo-font';
 import { LeagueSpartan_400Regular } from '@expo-google-fonts/league-spartan';
 import { WorkSans_400Regular } from '@expo-google-fonts/work-sans';
 import { NunitoSans_400Regular, NunitoSans_700Bold } from '@expo-google-fonts/nunito-sans';
+import { useSettings } from '@/features/settings/use-settings';
+import { SettingsLoadError } from '@/features/settings/components/settings-load-error';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
 import { theme } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -34,29 +35,35 @@ export default function RootLayout() {
     NunitoSans_400Regular,
     NunitoSans_700Bold,
   });
+  const { status, settings, reload } = useSettings();   // before any early return
 
-  useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+  // Hide the splash once fonts are ready and settings have either loaded or failed.
+  const splashReady = fontsLoaded && status !== 'loading';
+  useEffect(() => { if (splashReady) SplashScreen.hideAsync(); }, [splashReady]);
 
   if (fontError) throw fontError;
-  if (!fontsLoaded) return null;
+  if (!splashReady) return null;
 
   return (
     <ThemeProvider value={navigationTheme}>
       <PaperProvider theme={theme}>
         <AnimatedSplashOverlay />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="terms-and-conditions"
-            options={{ headerShown: true, title: 'Terms and Conditions' }}
-          />
-          <Stack.Screen
-            name="privacy-policy"
-            options={{ headerShown: true, title: 'Privacy Policy' }}
-          />
-        </Stack>
+        {status === 'ready' && settings ? (
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={!settings.setupDone}>
+              <Stack.Screen name="(onboarding)" />
+            </Stack.Protected>
+            <Stack.Protected guard={settings.setupDone} redirectTo="/welcome">
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="product" />
+              <Stack.Screen name="legend" />
+              <Stack.Screen name="terms-and-conditions" options={{ headerShown: true, title: 'Terms and Conditions' }} />
+              <Stack.Screen name="privacy-policy" options={{ headerShown: true, title: 'Privacy Policy' }} />
+            </Stack.Protected>
+          </Stack>
+        ) : (
+          <SettingsLoadError onRetry={reload} />
+        )}
       </PaperProvider>
     </ThemeProvider>
   );
