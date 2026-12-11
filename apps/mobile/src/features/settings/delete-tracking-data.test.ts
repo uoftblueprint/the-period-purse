@@ -24,6 +24,10 @@ import { DAILY_LOG_STORAGE_KEY } from "../daily-log/daily-log-storage";
 
 import { deleteAllTrackingData } from "./delete-tracking-data";
 
+import { saveSettings, getSettings, subscribeToSettings } from './settings-storage';
+
+import { DEFAULT_SETTINGS } from './settings-types';
+
 //Before each test we will be clearing the storage to prevent previous tests from impacting future ones
 beforeEach(async () => {
     await AsyncStorage.clear();
@@ -58,12 +62,24 @@ describe("deleteAllTrackingData: successful deletion", () => {
         expect(await AsyncStorage.getItem("someOtherFeature:v1")).toBe("keep me");
     });
 
-    // Listerners must be told after a successful delete so the UI refreshes. Exactly once.
+    // Listeners must be told after a successful delete so the UI refreshes. Exactly once.
     it("notifies subscribers once after a successful deletion", async () => {
         await saveDay({ date: "2026-01-01", flow: "Heavy" });
         // jest.fn() is a stand-in listener that records how often it is called.
         const listener = jest.fn();
         const unsubscribe = subscribeToDailyLog(listener);
+
+        await deleteAllTrackingData();
+        unsubscribe();
+
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    // The root layout watches the settings to decide where to send the user, so it must hear about the delete.
+    it("notifies settings subscribers once after a successful deletion", async () => {
+        await saveSettings({ setupDone: true });
+        const listener = jest.fn();
+        const unsubscribe = subscribeToSettings(listener);
 
         await deleteAllTrackingData();
         unsubscribe();
@@ -80,6 +96,14 @@ describe("deleteAllTrackingData: successful deletion", () => {
 
         expect(await getLoggedDays()).toEqual([{ date: "2026-02-01", flow: "Light" }]);
     });
+
+    // After a delete the settings return to their defaults
+    it("resets settings after a deletion", async () => {
+        await saveSettings({setupDone: true});
+        await deleteAllTrackingData();
+
+        expect (await getSettings()).toEqual(DEFAULT_SETTINGS);
+    })
 });
 
 //Second, we will test the path where deletion fails to esnure its handled properly. We will force faliures on purpose. 
@@ -115,6 +139,17 @@ describe("deleteAllTrackingData: storage failures", () => {
         //a retried delete must still be able to succeed
         await deleteAllTrackingData();
         expect(await getLoggedDays()).toEqual([]);
+    });
+
+    // One failing deleter must not stop the others, including the one that clears the setup flag.
+    it("still clears the settings when an earlier deleter fails, and rejects", async () => {
+        await saveSettings({ setupDone: true });
+        // The first removeItem call belongs to the first deleter (the daily logs), so this fails that one.
+        jest.mocked(AsyncStorage.removeItem).mockRejectedValueOnce(new Error("disk full"));
+
+        await expect(deleteAllTrackingData()).rejects.toThrow("Could not delete all data");
+
+        expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
     });
 });
 
