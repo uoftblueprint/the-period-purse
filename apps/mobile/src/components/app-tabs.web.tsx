@@ -21,6 +21,9 @@ export default function AppTabs() {
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
+          <TabTrigger name="calendar" href="/calendar" asChild>
+            <TabButton>Calendar</TabButton>
+          </TabTrigger>
           {/* Temporary Cycle tab entry; remove this when Cycle navigation is finalized. */}
           <TabTrigger name="cycle" href="/cycle" asChild>
             <TabButton>Cycle</TabButton>

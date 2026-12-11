@@ -16,9 +16,10 @@
  */
 import { deleteDailyLogs } from "@/features/daily-log/daily-log-storage";
 import { useState } from "react";
+import { deleteTrackingPreferences } from "./tracking-preferences";
 
 // Every feature that stores tracking data adds its deleter here.
-const DATA_DELETERS: (() => Promise<void>)[] = [deleteDailyLogs];
+const DATA_DELETERS: (() => Promise<void>)[] = [deleteDailyLogs, deleteTrackingPreferences];
 
 /**
  * Runs every added deleter in the DATA_DELETERS array, one after another, 
